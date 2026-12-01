@@ -119,7 +119,8 @@ window.VIGIA_SITE = {
   apps: {
     telegram: 'https://t.me/VigiaComprasBot',   // bot de alertas
     android: '',                                  // enlace de Google Play (cuando exista)
-    ios: ''                                       // enlace de App Store (cuando exista)
+    ios: '',                                      // enlace de App Store (cuando exista)
+    apoyo: 'https://paypal.me/apoyavigia'         // botón «☕ Apoya a Vigía» al pie de cada página (PayPal). Vacío = no se muestra
   },
 
   // Datos generales
