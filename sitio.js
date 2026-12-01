@@ -123,6 +123,19 @@
       const st = a.querySelector('.st');
       if (st) st.textContent = ok ? (a.dataset.app === 'telegram' ? T('Abrir en Telegram', 'Open in Telegram') : T('Descargar', 'Download')) : T('Muy pronto', 'Coming soon');
     });
+    // Botón «Apoya a Vigía» al pie de la página (solo si hay un enlace https en ajustes → apps.apoyo)
+    const ap = /^https:\/\//.test(A.apoyo || '') ? A.apoyo : '';
+    const nav = document.querySelector('footer nav');
+    let b = document.querySelector('footer a.apoyo');
+    if (nav && ap && !b) {
+      b = document.createElement('a'); b.className = 'apoyo'; b.target = '_blank'; b.rel = 'noopener';
+      b.innerHTML = '<span data-l="es">☕ Apoya a Vigía</span><span data-l="en">☕ Support Vigía</span>';
+      nav.prepend(b);
+    }
+    if (b) {
+      if (!ap) b.remove();
+      else { b.href = ap; b.title = T('Tu aporte ayuda a mantener Vigía gratis y sin anuncios.', 'Your support helps keep Vigía free and ad-free.'); }
+    }
   }
   $$('[data-per]').forEach(b => b.addEventListener('click', () => setPer(b.dataset.per)));
 
