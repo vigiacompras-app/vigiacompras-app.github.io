@@ -47,7 +47,7 @@
     $('af_aliadas').value = (S.aliadas || []).join('\n');
     $('canalOfertas').value = S.canalOfertas || '';
     $('af_bf').value = (S.ofertasBF || []).map(x => x.join(' | ')).join('\n');
-    const ap = S.apps || {}; ['telegram', 'android', 'ios'].forEach(k => { $('a_' + k).value = ap[k] || ''; });
+    const ap = S.apps || {}; ['telegram', 'android', 'ios', 'apoyo'].forEach(k => { $('a_' + k).value = ap[k] || ''; });
     document.querySelectorAll('[data-tool]').forEach(i => { i.checked = (S.herramientas || {})[i.dataset.tool] !== false; });
     ['obrasBeneficasPct', 'tiendaChrome', 'sitio', 'correo', 'blackFriday'].forEach(k => { $(k).value = S[k] ?? ''; });
     const r = S.redes || {}; ['instagram', 'tiktok', 'youtube', 'facebook'].forEach(k => { $('r_' + k).value = r[k] || ''; });
@@ -67,7 +67,7 @@
     S.canalOfertas = /^https:\/\/t\.me\//.test($('canalOfertas').value.trim()) ? $('canalOfertas').value.trim() : '';
     S.ofertasBF = $('af_bf').value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(x => x.length >= 4 && x[1] && x[3]).slice(0, 24).map(x => x.slice(0, 4));
     S.aliadas = $('af_aliadas').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 40);
-    S.apps = {}; ['telegram', 'android', 'ios'].forEach(k => { S.apps[k] = $('a_' + k).value.trim(); });
+    S.apps = {}; ['telegram', 'android', 'ios', 'apoyo'].forEach(k => { S.apps[k] = $('a_' + k).value.trim(); });
     S.herramientas = {}; document.querySelectorAll('[data-tool]').forEach(i => { S.herramientas[i.dataset.tool] = i.checked; });
     S.obrasBeneficasPct = Math.max(0, Math.min(100, +$('obrasBeneficasPct').value || 0));
     ['tiendaChrome', 'sitio', 'correo', 'blackFriday'].forEach(k => { S[k] = $(k).value.trim(); });
@@ -121,7 +121,7 @@ ${lk}
   aliadas: ${J(S.aliadas)},
   ofertasBF: ${J(S.ofertasBF)},
   canalOfertas: ${J(S.canalOfertas)},
-  apps: { telegram: ${J(S.apps.telegram)}, android: ${J(S.apps.android)}, ios: ${J(S.apps.ios)} },
+  apps: { telegram: ${J(S.apps.telegram)}, android: ${J(S.apps.android)}, ios: ${J(S.apps.ios)}, apoyo: ${J(S.apps.apoyo)} },
   obrasBeneficasPct: ${S.obrasBeneficasPct},
   tiendaChrome: ${J(S.tiendaChrome)},
   sitio: ${J(S.sitio)},
