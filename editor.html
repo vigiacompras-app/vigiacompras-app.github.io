@@ -114,8 +114,13 @@
       <label>Botón «☕ Apoya a Vigía» (PayPal) <small>sale al pie de cada página. Vacío = no se muestra</small><input type="url" id="a_apoyo" placeholder="https://paypal.me/apoyavigia"></label>
     </details>
 
+    <details><summary>🤝 Aliados de la comunidad</summary>
+      <p class="hint">Uno por línea: <b>id | Nombre | enlace del logo</b> (el logo es opcional). Cada aliado tiene su página: vigiacompras.com/beneficio.html?de=<b>id</b>. El id va en minúsculas, sin espacios (ej.: <i>compensar</i>).</p>
+      <textarea id="aliadosComunidad" rows="6" placeholder="compensar | Compensar | https://…/logo.png"></textarea>
+    </details>
+
     <details><summary>🔗 Enlaces y datos</summary>
-      <label>% de ganancias para obras benéficas <input type="number" id="obrasBeneficasPct" min="0" max="100"></label>
+      <label style="display:none">% (ya no se muestra) <input type="number" id="obrasBeneficasPct" min="0" max="100"></label>
       <label>Enlace en la Chrome Web Store <small>cuando Google la apruebe</small><input type="url" id="tiendaChrome" placeholder="https://chromewebstore.google.com/detail/…"></label>
       <label>Dirección de esta página <input type="url" id="sitio"></label>
       <label>Correo de soporte <input type="text" id="correo"></label>
