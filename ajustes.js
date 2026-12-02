@@ -124,7 +124,11 @@ window.VIGIA_SITE = {
   },
 
   // Datos generales
-  obrasBeneficasPct: 10,                         // % de ganancias de Premium para obras benéficas
+  obrasBeneficasPct: 10,                         // (ya no se muestra en la web)
+  // Aliados de la comunidad (cajas, cooperativas, universidades, empresas, medios). Cada uno tiene su página: vigiacompras.com/beneficio.html?de=ID
+  aliadosComunidad: [
+    // { id: 'nombre-corto', nombre: 'Nombre del aliado', logo: 'https://…/logo.png' }
+  ],
   tiendaChrome: 'https://chromewebstore.google.com/detail/mgohniechhonhcphkncfinadfdncldnc', // enlace de Vigía en la Chrome Web Store (cuando esté publicada)
   sitio: 'https://vigiacompras.com',             // dirección de esta página
   correo: 'soporte@vigiacompras.com',            // correo de soporte
