@@ -50,6 +50,7 @@
     const ap = S.apps || {}; ['telegram', 'android', 'ios', 'apoyo'].forEach(k => { $('a_' + k).value = ap[k] || ''; });
     document.querySelectorAll('[data-tool]').forEach(i => { i.checked = (S.herramientas || {})[i.dataset.tool] !== false; });
     ['obrasBeneficasPct', 'tiendaChrome', 'sitio', 'correo', 'blackFriday'].forEach(k => { $(k).value = S[k] ?? ''; });
+    $('aliadosComunidad').value = (S.aliadosComunidad || []).map(a => [a.id, a.nombre, a.logo].filter((x, i) => i < 2 || x).join(' | ')).join('\n');
     const r = S.redes || {}; ['instagram', 'tiktok', 'youtube', 'facebook'].forEach(k => { $('r_' + k).value = r[k] || ''; });
   }
   function read() {
@@ -70,6 +71,7 @@
     S.apps = {}; ['telegram', 'android', 'ios', 'apoyo'].forEach(k => { S.apps[k] = $('a_' + k).value.trim(); });
     S.herramientas = {}; document.querySelectorAll('[data-tool]').forEach(i => { S.herramientas[i.dataset.tool] = i.checked; });
     S.obrasBeneficasPct = Math.max(0, Math.min(100, +$('obrasBeneficasPct').value || 0));
+    S.aliadosComunidad = $('aliadosComunidad').value.split('\n').map(l => l.split('|').map(x => x.trim())).filter(p => p[0]).map(([id, nombre, logo]) => { const o = { id: id.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40), nombre: nombre || id }; if (/^https:\/\//.test(logo || '')) o.logo = logo; return o; }).filter(o => o.id);
     ['tiendaChrome', 'sitio', 'correo', 'blackFriday'].forEach(k => { S[k] = $(k).value.trim(); });
     ['instagram', 'tiktok', 'youtube', 'facebook'].forEach(k => { S.redes[k] = $('r_' + k).value.trim(); });
     return S;
@@ -123,6 +125,7 @@ ${lk}
   canalOfertas: ${J(S.canalOfertas)},
   apps: { telegram: ${J(S.apps.telegram)}, android: ${J(S.apps.android)}, ios: ${J(S.apps.ios)}, apoyo: ${J(S.apps.apoyo)} },
   obrasBeneficasPct: ${S.obrasBeneficasPct},
+  aliadosComunidad: ${J(S.aliadosComunidad || [])},
   tiendaChrome: ${J(S.tiendaChrome)},
   sitio: ${J(S.sitio)},
   correo: ${J(S.correo)},
