@@ -37,6 +37,7 @@
     ['marca', 'marcaOscuro', 'acento', 'dorado'].forEach(k => { $('c_' + k).value = c[k] || '#2F80ED'; });
     $('fuente').value = S.fuente || 'Inter'; $('esquinas').value = S.esquinas ?? 16;
     const t = S.textos || {}; ['titulo_es', 'titulo_en', 'subtitulo_es', 'subtitulo_en', 'firma'].forEach(k => { $(k).value = t[k] || ''; });
+    XT = {}; Object.keys(t).forEach(k => { if (/^(titulo|subtitulo)_(?!es$|en$)[a-z]{2}$/.test(k) && t[k]) XT[k] = t[k]; }); showXT();
     document.querySelectorAll('[data-sec]').forEach(i => { i.checked = (S.secciones || {})[i.dataset.sec] !== false; });
     PR = normPrices(S.precios); LK = { ...((S.compra || {}).enlaces || {}) }; showRegion();
     $('compra_on').checked = !S.compra || S.compra.activo !== false;
@@ -59,6 +60,7 @@
     S.fuente = $('fuente').value; S.esquinas = +$('esquinas').value;
     document.querySelectorAll('[data-sec]').forEach(i => { S.secciones[i.dataset.sec] = i.checked; });
     ['titulo_es', 'titulo_en', 'subtitulo_es', 'subtitulo_en', 'firma'].forEach(k => { S.textos[k] = $(k).value.trim(); });
+    keepXT(); Object.keys(XT).forEach(k => { if (XT[k]) S.textos[k] = XT[k]; });
     keepRegion(); S.precios = JSON.parse(JSON.stringify(PR));
     S.compra = { activo: $('compra_on').checked, enlaces: { ...LK } };
     S.regiones = { alto: list($('reg_alto').value), bajo: list($('reg_bajo').value) };
@@ -100,7 +102,7 @@ ${sec}
     titulo_es: ${J(S.textos.titulo_es)},
     titulo_en: ${J(S.textos.titulo_en)},
     subtitulo_es: ${J(S.textos.subtitulo_es)},
-    subtitulo_en: ${J(S.textos.subtitulo_en)},
+    subtitulo_en: ${J(S.textos.subtitulo_en)},${Object.keys(S.textos).filter(k => /^(titulo|subtitulo)_(?!es$|en$)[a-z]{2}$/.test(k)).map(k => `\n    ${k}: ${J(S.textos[k])},`).join('')}
     firma: ${J(S.textos.firma)}
   },
   precios: {
@@ -140,7 +142,12 @@ ${lk}
   document.querySelector('aside').addEventListener('change', send);
   document.querySelectorAll('[data-pal]').forEach(b => b.addEventListener('click', () => { const [a, d, c, g] = b.dataset.pal.split(','); $('c_marca').value = a; $('c_marcaOscuro').value = d; $('c_acento').value = c; $('c_dorado').value = g; send(); }));
   document.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('[data-w]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('pv').style.width = b.dataset.w; }));
-  document.querySelectorAll('[data-lg]').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lg; document.querySelectorAll('[data-lg]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); send(); }));
+  $('pv_lg').addEventListener('change', e => { lang = e.target.value; send(); });
+  // Título y subtítulo en los otros 12 idiomas (vacío = traducción de fábrica)
+  let XT = {}, XL = 'pt';
+  function keepXT() { ['titulo', 'subtitulo'].forEach(b => { const v = $(b + '_x').value.trim(); if (v) XT[b + '_' + XL] = v; else delete XT[b + '_' + XL]; }); }
+  function showXT() { ['titulo', 'subtitulo'].forEach(b => { $(b + '_x').value = XT[b + '_' + XL] || ''; }); }
+  $('tx_lg').addEventListener('change', e => { keepXT(); XL = e.target.value; showXT(); $('pv_lg').value = XL; lang = XL; send(); });
   $('pv').addEventListener('load', send);
   $('dl').addEventListener('click', () => {
     const blob = new Blob([fileText(read())], { type: 'text/javascript' });

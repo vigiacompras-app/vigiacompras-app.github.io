@@ -72,6 +72,9 @@
       <label>Título (inglés) <textarea id="titulo_en" placeholder="Is that deal real? *Vigía tells you before you pay.*"></textarea></label>
       <label>Subtítulo (español) <textarea id="subtitulo_es"></textarea></label>
       <label>Subtítulo (inglés) <textarea id="subtitulo_en"></textarea></label>
+      <label>Otro idioma <select id="tx_lg"><option value="pt">Portugués</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="it">Italiano</option><option value="zh">Chino</option><option value="ja">Japonés</option><option value="ko">Coreano</option><option value="hi">Hindi</option><option value="id">Indonesio</option><option value="ru">Ruso</option><option value="tr">Turco</option><option value="ar">Árabe</option></select></label>
+      <label>Título en ese idioma <textarea id="titulo_x" placeholder="Vacío = sale la traducción de fábrica"></textarea></label>
+      <label>Subtítulo en ese idioma <textarea id="subtitulo_x" placeholder="Vacío = sale la traducción de fábrica"></textarea></label>
       <label>Firma de la carta <input type="text" id="firma"></label>
     </details>
 
@@ -135,7 +138,7 @@
   <div class="preview">
     <div class="ptop">Vista previa:
       <button data-w="100%" aria-pressed="true">💻 Computador</button><button data-w="390px" aria-pressed="false">📱 Celular</button>
-      <span style="margin-inline-start:auto">Idioma:</span><button data-lg="es" aria-pressed="true">ES</button><button data-lg="en" aria-pressed="false">EN</button>
+      <span style="margin-inline-start:auto">Idioma:</span><select id="pv_lg"><option value="es">Español</option><option value="en">English</option><option value="pt">Portugués</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="it">Italiano</option><option value="zh">Chino</option><option value="ja">Japonés</option><option value="ko">Coreano</option><option value="hi">Hindi</option><option value="id">Indonesio</option><option value="ru">Ruso</option><option value="tr">Turco</option><option value="ar">Árabe</option></select>
     </div>
     <div class="frame"><iframe id="pv" src="index.html" title="Vista previa"></iframe></div>
   </div>

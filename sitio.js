@@ -39,9 +39,54 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const FACT = {}; // textos de fábrica
   $$('[data-txt] [data-l]').forEach(el => { FACT[el.parentElement.dataset.txt + '_' + el.dataset.l] = el.innerHTML; });
+  // 14 idiomas: español e inglés vienen en cada página; los demás se cargan de idiomas/<código>.js
+  const ALL_LANGS = { es: 'Español', en: 'English', pt: 'Português', fr: 'Français', de: 'Deutsch', it: 'Italiano', zh: '中文', ja: '日本語', ko: '한국어', hi: 'हिन्दी', id: 'Bahasa Indonesia', ru: 'Русский', tr: 'Türkçe', ar: 'العربية' };
+  const LISTOS = ['es', 'en', 'pt']; // idiomas ya traducidos (se agregan a medida que quedan listos)
+  const LANGS = Object.fromEntries(Object.entries(ALL_LANGS).filter(([k]) => LISTOS.includes(k)));
   let lang = 'es', per = 'm';
-  try { lang = localStorage.getItem('vigia-lang') || ((navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en'); } catch (e) {}
-  const T = (es, en) => lang === 'es' ? es : en;
+  try {
+    const saved = localStorage.getItem('vigia-lang');
+    const nav = (navigator.languages || [navigator.language || 'es']).map(x => String(x).slice(0, 2).toLowerCase()).find(x => LANGS[x]);
+    lang = LANGS[saved] ? saved : (nav || 'en');
+  } catch (e) {}
+  const norm = s => String(s).replace(/\s+/g, ' ').trim();
+  function key(s) { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(norm(s))) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }
+  const dict = () => (window.VIGIA_IDIOMAS || {})[lang] || null;
+  const T = (es, en) => { if (lang === 'es') return es; if (lang === 'en') return en; const d = dict(); return (d && d[key(es)]) || en; };
+  // Cambia los textos en inglés por los del idioma elegido (o los devuelve al inglés)
+  let applying = false;
+  function apply(root) {
+    applying = true;
+    const d = (lang === 'es' || lang === 'en') ? null : dict();
+    (root || document).querySelectorAll('[data-l="en"]').forEach(el => {
+      const es = el.previousElementSibling && el.previousElementSibling.dataset.l === 'es' ? el.previousElementSibling : (el.parentElement && el.parentElement.querySelector(':scope > [data-l="es"]'));
+      if (!es) return;
+      if (el._tr && el._tr.l === lang && el.innerHTML === el._tr.h) return; // ya traducido
+      if (el.dataset.orig === undefined || (el._tr && el.innerHTML !== el._tr.h)) el.dataset.orig = el.innerHTML;
+      const box = el.closest('[data-txt]');
+      const own = box && S.textos ? (S.textos[box.dataset.txt + '_' + lang] || '').trim() : '';
+      if (!d) { if (el.dataset.tr) { if (el._tr && el.innerHTML === el._tr.h) el.innerHTML = el.dataset.orig; delete el.dataset.tr; el._tr = null; } return; }
+      const v = own ? esc(own).replace(/\*([^*]+)\*/g, '<em>$1</em>') : d[es.dataset.k || key(es.innerHTML)];
+      if (v) { el.innerHTML = v; el.dataset.tr = '1'; el._tr = { l: lang, h: el.innerHTML }; }
+    });
+    legalNote();
+    applying = false;
+  }
+  function legalNote() {
+    const legal = /(terminos|privacidad|reembolsos|anunciate)\.html/.test(location.pathname);
+    let n = document.getElementById('legal-note');
+    const d = (lang === 'es' || lang === 'en') ? null : dict();
+    if (!legal || !d || !d.__legal) { if (n) n.remove(); return; }
+    if (!n) { n = document.createElement('p'); n.id = 'legal-note'; n.className = 'legal-note'; const m = document.querySelector('main') || document.body; m.insertBefore(n, m.firstChild); }
+    if (n.textContent !== d.__legal) n.textContent = d.__legal;
+  }
+  function loadLang(l) {
+    return new Promise(res => {
+      if (l === 'es' || l === 'en' || (window.VIGIA_IDIOMAS || {})[l]) return res();
+      const s = document.createElement('script'); s.src = 'idioma-' + l + '.js?v=' + (window.VIGIA_IDIOMAS_V || 1); s.onload = res; s.onerror = res; document.head.appendChild(s);
+    });
+  }
+  window.VigiaWeb = { lang: () => lang, key, tr: T, apply, langs: LANGS };
 
   // ----- Apariencia -----
   function theme() {
@@ -77,17 +122,27 @@
     });
   }
 
-  function setLang(l) {
-    lang = l === 'en' ? 'en' : 'es';
-    html.dataset.lang = lang; html.lang = lang;
+  async function setLang(l) {
+    lang = LANGS[l] ? l : 'es';
+    await loadLang(lang);
+    html.dataset.lang = lang === 'es' ? 'es' : 'en'; html.lang = lang; html.dir = lang === 'ar' ? 'rtl' : 'ltr';
     $$('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === lang)));
+    $$('.lang-sel').forEach(x => { x.value = lang; });
     try { localStorage.setItem('vigia-lang', lang); } catch (e) {}
+    apply(document);
     setPer(per); calc(); promo(); shareLinks(); apps();
   }
+  // Selector de 14 idiomas en lugar de los botones ES / EN
+  $$('.langs').forEach(box => {
+    box.innerHTML = '<select class="lang-sel" aria-label="Idioma / Language">' + Object.entries(LANGS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('') + '</select>';
+    box.querySelector('select').addEventListener('change', e => setLang(e.target.value));
+  });
   $$('[data-set]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.set)));
+  // Lo que otras partes de la página dibujan después también se traduce
+  try { new MutationObserver(ms => { if (applying || lang === 'es' || lang === 'en') return; const seen = new Set(); ms.forEach(m => { if (m.addedNodes.length && m.target.nodeType === 1 && !seen.has(m.target)) { seen.add(m.target); apply(m.target); } }); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
 
   // ----- Precios mensual / anual -----
-  function money(n) { return 'US$' + (Number.isInteger(+n) ? String(+n) : (+n).toFixed(2)).replace('.', lang === 'es' ? ',' : '.'); }
+  function money(n) { return 'US$' + (Number.isInteger(+n) ? String(+n) : (+n).toFixed(2)).replace('.', lang === 'en' || lang === 'zh' || lang === 'ja' || lang === 'ko' || lang === 'hi' ? '.' : ','); }
   function setPer(p) {
     per = p;
     $$('[data-per]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.per === per)));
@@ -144,7 +199,7 @@
   const DEFS = { COP: 500000, MXN: 2500, USD: 150, EUR: 150, PEN: 500, CLP: 120000, ARS: 150000, BRL: 700 };
   const cur = document.getElementById('cur'), spend = document.getElementById('spend'), pct = document.getElementById('pct');
   try { const g = (navigator.language || '').split('-')[1]; const m = { CO: 'COP', MX: 'MXN', US: 'USD', ES: 'EUR', PE: 'PEN', CL: 'CLP', AR: 'ARS', BR: 'BRL' }[g]; if (m && cur) { cur.value = m; spend.value = DEFS[m]; } } catch (e) {}
-  function fmt(n, c) { try { return new Intl.NumberFormat(lang === 'es' ? 'es-CO' : 'en-US', { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(n); } catch (e) { return c + ' ' + Math.round(n); } }
+  function fmt(n, c) { try { return new Intl.NumberFormat(lang === 'es' ? 'es-CO' : lang === 'en' ? 'en-US' : lang, { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(n); } catch (e) { return c + ' ' + Math.round(n); } }
   function calc() {
     if (!cur) return;
     const c = cur.value, s = Math.max(0, +spend.value || 0), p = +pct.value;

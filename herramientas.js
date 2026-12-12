@@ -13,9 +13,11 @@
   // Una página puede mostrar solo algunas herramientas: <div id="vtools" data-only="vuelos,hoteles,real">
   if (box.dataset.only) { const only = box.dataset.only.split(',').map(s => s.trim()); ['comparar', 'vuelos', 'hoteles', 'descuento'].forEach(k => { if (!only.includes(k)) H[k] = false; }); if (!only.includes('real')) H.precioReal = false; H.app = false; }
   const ST = window.VigiaStores, TV = window.VigiaTravel;
-  const L = (es, en) => `<span data-l="es">${es}</span><span data-l="en">${en}</span>`;
+  const VW = window.VigiaWeb;
+  const L = (es, en) => `<span data-l="es"${VW ? ` data-k="${VW.key(es)}"` : ''}>${es}</span><span data-l="en">${en}</span>`;
   const lang = () => document.documentElement.dataset.lang === 'en' ? 'en' : 'es';
-  const T = (es, en) => lang() === 'en' ? en : es;
+  const loc = () => { const l = VW ? VW.lang() : lang(); return l === 'es' ? 'es-CO' : l === 'en' ? 'en-US' : l; };
+  const T = (es, en) => VW ? VW.tr(es, en) : (lang() === 'en' ? en : es);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TZ = { 'America/Bogota': 'CO', 'America/Mexico_City': 'MX', 'America/Monterrey': 'MX', 'America/Tijuana': 'MX', 'America/Cancun': 'MX', 'America/Santiago': 'CL', 'America/Lima': 'PE', 'America/Guayaquil': 'EC', 'America/Caracas': 'VE', 'America/Montevideo': 'UY', 'America/Asuncion': 'PY', 'America/La_Paz': 'BO', 'America/Costa_Rica': 'CR', 'America/Panama': 'PA', 'America/Guatemala': 'GT', 'America/El_Salvador': 'SV', 'America/Tegucigalpa': 'HN', 'America/Managua': 'NI', 'America/Santo_Domingo': 'DO', 'America/Puerto_Rico': 'PR', 'America/Sao_Paulo': 'BR', 'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Los_Angeles': 'US', 'America/Phoenix': 'US', 'America/Toronto': 'CA', 'America/Vancouver': 'CA', 'Europe/Madrid': 'ES', 'Europe/Lisbon': 'PT', 'Europe/Paris': 'FR', 'Europe/Berlin': 'DE', 'Europe/Rome': 'IT', 'Europe/London': 'GB', 'Europe/Amsterdam': 'NL', 'Europe/Zurich': 'CH', 'Asia/Dubai': 'AE', 'Asia/Riyadh': 'SA', 'Asia/Kolkata': 'IN', 'Asia/Tokyo': 'JP', 'Australia/Sydney': 'AU' };
   function guess() {
@@ -27,7 +29,7 @@
   let country = guess();
   const countries = ST ? ST.countriesWithStores() : [];
   if (countries.length && !countries.includes(country) && !['US'].includes(country)) country = countries.includes('US') ? 'US' : countries[0];
-  const cname = c => { try { return new Intl.DisplayNames([lang()], { type: 'region' }).of(c); } catch (e) { return c; } };
+  const cname = c => { try { return new Intl.DisplayNames([loc().slice(0, 2)], { type: 'region' }).of(c); } catch (e) { return c; } };
   const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
   // ---------- 1.0.2: tiendas aliadas (afiliados). Nunca cambian el orden: solo agregan el código al enlace y se avisa. ----------
   const AF = S.afiliados || {};
@@ -116,7 +118,7 @@
       return await r.json();
     } catch (e) { return null; }
   }
-  const usd = n => '$' + Math.round(n).toLocaleString(lang() === 'en' ? 'en-US' : 'es-CO') + ' USD';
+  const usd = n => '$' + Math.round(n).toLocaleString(loc()) + ' USD';
   // Calendario de precios de un mes (Aviasales): cada día con su precio más bajo; el más barato resaltado
   async function calendar(trip, month) {
     const o = out('vuelos'), slot = o && o.querySelector('[data-cal]');
@@ -128,7 +130,7 @@
     const first = new Date(Date.UTC(y, m - 1, 1)), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const prev = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7), next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
     const thisMonth = new Date().toISOString().slice(0, 7);
-    const title = (() => { try { return new Intl.DateTimeFormat(lang() === 'en' ? 'en-US' : 'es-CO', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(first); } catch (e) { return month; } })();
+    const title = (() => { try { return new Intl.DateTimeFormat(loc(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(first); } catch (e) { return month; } })();
     const D = (r && r.ok && r.days) || {};
     const prices = Object.values(D).map(x => x.p), min = prices.length ? Math.min(...prices) : null;
     const today = new Date().toISOString().slice(0, 10);
@@ -165,7 +167,7 @@
     return r;
   }
   // ---------- Alertas de precio desde la web (sin cuenta): se crean aquí y avisan por Telegram ----------
-  const money = (v, cur) => { try { return new Intl.NumberFormat(lang() === 'en' ? 'en-US' : 'es-CO', { style: 'currency', currency: cur || 'USD', maximumFractionDigits: 0 }).format(v); } catch (e) { return String(Math.round(v)) + (cur ? ' ' + cur : ''); } };
+  const money = (v, cur) => { try { return new Intl.NumberFormat(loc(), { style: 'currency', currency: cur || 'USD', maximumFractionDigits: 0 }).format(v); } catch (e) { return String(Math.round(v)) + (cur ? ' ' + cur : ''); } };
   const BOT = /t\.me\/\w+bot\/?$/i.test(String(tg || '')) ? String(tg).replace(/\/$/, '') : 'https://t.me/VigiaComprasBot';
   const alertBox = (data, def, cur) => `<form class="alrt" data-alert="${esc(JSON.stringify(data))}"><label>🔔 ${L('Avísame si baja de', 'Alert me if it drops below')} <input name="target" type="number" min="1" step="any" inputmode="decimal" value="${esc(String(def))}"> ${esc(cur || '')}</label><button class="btn sm" type="submit">${L('Crear alerta', 'Create alert')}</button><div class="alrt-msg" data-alert-msg></div></form>`;
   async function tgConnect(el) {
@@ -217,13 +219,13 @@
     msg.innerHTML = `<p class="hint">✅ ${L('Alerta creada: te aviso cuando baje de', 'Alert created: I will tell you when it drops below')} <b>${esc(money(Number(r.target), r.currency))}</b>.</p>` + (r.tg ? `<p class="hint">📲 ${L('Te llegará por Telegram. Mira o quita tus alertas en «Mis alertas».', 'It will arrive on Telegram. See or remove your alerts in «My alerts».')}</p>` : '<div data-tgc></div>');
     if (!r.tg) tgConnect(msg.querySelector('[data-tgc]'));
   });
-  const fmt = n => (Math.round(n * 100) / 100).toLocaleString(lang() === 'en' ? 'en-US' : 'es-CO');
+  const fmt = n => (Math.round(n * 100) / 100).toLocaleString(loc());
   // ---------- Buscador de aeropuertos: escribes la ciudad y eliges de la lista (lista local, sin servicios externos) ----------
   const AP = (() => {
     let list = window.VigiaAeropuertos || null, loading = null;
     const fold = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
     const load = () => { if (list || loading) return loading || Promise.resolve(); loading = new Promise(res => { const sc = document.createElement('script'); sc.src = 'aeropuertos.js'; sc.onload = () => { list = (window.VigiaAeropuertos || []).map(a => ({ c: a[0], city: a[1], name: a[2], cc: a[3], big: a[4], k: fold(a[0] + ' ' + a[1] + ' ' + a[2] + ' ' + (a[5] || '')), kc: fold(a[1]) })); res(); }; sc.onerror = () => { loading = null; res(); }; document.head.appendChild(sc); }); return loading; };
-    let dn = null; const country = cc => { try { dn = dn || new Intl.DisplayNames([lang() === 'en' ? 'en' : 'es'], { type: 'region' }); return dn.of(cc); } catch (e) { return cc; } };
+    let dn = null; const country = cc => { try { dn = dn || new Intl.DisplayNames([loc().slice(0, 2)], { type: 'region' }); return dn.of(cc); } catch (e) { return cc; } };
     const find = (q, n) => {
       if (!Array.isArray(list)) return [];
       const f = fold(q); if (f.length < 2) return [];
@@ -269,7 +271,7 @@
       const show = (q, prod) => {
         const list = ST.storesFor(country).map(s => ({ name: s.name, url: ST.searchUrl(s, q) })).filter(x => x.url);
         list.push({ name: 'Google Shopping', url: ST.googleShoppingUrl ? ST.googleShoppingUrl(q, country) : 'https://www.google.com/search?tbm=shop&q=' + encodeURIComponent(q) });
-        const card = prod ? `<div class="pcard"><span>📦</span><div><b>${esc(prod.name)}</b>${prod.price ? `<small>${L('Precio en esa página', 'Price on that page')}: <b>${esc(prod.price.toLocaleString(lang() === 'en' ? 'en-US' : 'es-CO'))}${prod.currency ? ' ' + esc(prod.currency) : ''}</b></small>` : ''}<small>${L('Compáralo abajo en otras tiendas de', 'Compare it below in other stores in')} ${esc(cname(country))} ${L('(mira el precio TOTAL con envío)', '(check the TOTAL price with shipping)')}</small></div></div>` : '';
+        const card = prod ? `<div class="pcard"><span>📦</span><div><b>${esc(prod.name)}</b>${prod.price ? `<small>${L('Precio en esa página', 'Price on that page')}: <b>${esc(prod.price.toLocaleString(loc()))}${prod.currency ? ' ' + esc(prod.currency) : ''}</b></small>` : ''}<small>${L('Compáralo abajo en otras tiendas de', 'Compare it below in other stores in')} ${esc(cname(country))} ${L('(mira el precio TOTAL con envío)', '(check the TOTAL price with shipping)')}</small></div></div>` : '';
         const al = prod && prod.price && /^(https?:\/\/|www\.)/i.test(raw) ? alertBox({ kind: 'product', url: raw }, Math.floor(prod.price * 0.95), prod.currency) : '';
         out(k).innerHTML = `${card}${al}<p class="hint">${L('Buscando', 'Searching')} <b>${esc(q)}</b> · ${esc(cname(country))}</p>${go(list)}`;
       };
