@@ -1,7 +1,7 @@
 (function () {
   const $ = id => document.getElementById(id);
   const ORIG = JSON.parse(JSON.stringify(window.VIGIA_SITE || {}));
-  const SECS = { promo: 'Aviso de Black Friday', cifras: 'Cifras (países, tiendas, idiomas)', problema: 'El problema y tabla comparativa', funciones: 'Funciones', como: 'Cómo funciona y capturas', calculadora: 'Calculadora de ahorro', principios: 'Nuestros principios', comparte: 'Vigía Comparte (obras benéficas)', carta: 'Carta del creador', herramientas: 'Úsalo ya: herramientas de Vigía en la web', celular: 'Vigía en el celular (Telegram y apps)', invita: 'Invita y gana', preguntas: 'Preguntas frecuentes' };
+  const SECS = { promo: 'Aviso de Black Friday', cifras: 'Cifras (países, tiendas, idiomas)', problema: 'El problema y tabla comparativa', funciones: 'Funciones', como: 'Cómo funciona y capturas', calculadora: 'Calculadora de ahorro', principios: 'Nuestros principios', comparte: 'Vigía Comparte (propósito)', carta: 'Carta del creador', herramientas: 'Úsalo ya: herramientas de Vigía en la web', celular: 'Vigía en el celular (Telegram y apps)', invita: 'Invita y gana', preguntas: 'Preguntas frecuentes' };
   const TOOLS = { comparar: 'Comparar un producto', vuelos: 'Buscar vuelos', hoteles: 'Buscar hoteles', precioReal: 'Precio real del vuelo (maletas)', descuento: '¿Descuento real?', app: 'Botón «Instalar Vigía en el celular»' };
   const PLANS = { esencial: 'Esencial', plus: 'Plus', familia: 'Familia', emprendedor: 'Emprendedor', pyme: 'Pyme', corporativo: 'Corporativo' };
   let lang = 'es';
