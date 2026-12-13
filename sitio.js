@@ -41,7 +41,7 @@
   $$('[data-txt] [data-l]').forEach(el => { FACT[el.parentElement.dataset.txt + '_' + el.dataset.l] = el.innerHTML; });
   // 14 idiomas: español e inglés vienen en cada página; los demás se cargan de idiomas/<código>.js
   const ALL_LANGS = { es: 'Español', en: 'English', pt: 'Português', fr: 'Français', de: 'Deutsch', it: 'Italiano', zh: '中文', ja: '日本語', ko: '한국어', hi: 'हिन्दी', id: 'Bahasa Indonesia', ru: 'Русский', tr: 'Türkçe', ar: 'العربية' };
-  const LISTOS = ['es','en','pt','fr','de','it','zh','ja','ko']; // idiomas ya traducidos (se agregan a medida que quedan listos)
+  const LISTOS = ['es','en','pt','fr','de','it','zh','ja','ko','hi','id','ru','tr','ar']; // idiomas ya traducidos (se agregan a medida que quedan listos)
   const LANGS = Object.fromEntries(Object.entries(ALL_LANGS).filter(([k]) => LISTOS.includes(k)));
   let lang = 'es', per = 'm';
   try {
