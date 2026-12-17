@@ -45,7 +45,8 @@
   const LANGS = Object.fromEntries(Object.entries(ALL_LANGS).filter(([k]) => LISTOS.includes(k)));
   let lang = 'es', per = 'm';
   try {
-    const saved = localStorage.getItem('vigia-lang');
+    const ql = (new URLSearchParams(location.search).get('l') || '').toLowerCase();
+    const saved = LANGS[ql] ? ql : localStorage.getItem('vigia-lang');
     const nav = (navigator.languages || [navigator.language || 'es']).map(x => String(x).slice(0, 2).toLowerCase()).find(x => LANGS[x]);
     lang = LANGS[saved] ? saved : (nav || 'en');
   } catch (e) {}
@@ -83,7 +84,7 @@
   function loadLang(l) {
     return new Promise(res => {
       if (l === 'es' || l === 'en' || (window.VIGIA_IDIOMAS || {})[l]) return res();
-      const s = document.createElement('script'); s.src = 'idioma-' + l + '.js?v=' + (window.VIGIA_IDIOMAS_V || 1); s.onload = res; s.onerror = res; document.head.appendChild(s);
+      const s = document.createElement('script'); s.src = 'idioma-' + l + '.js?v=' + (window.VIGIA_IDIOMAS_V || 2); s.onload = res; s.onerror = res; document.head.appendChild(s);
     });
   }
   window.VigiaWeb = { lang: () => lang, key, tr: T, apply, langs: LANGS };
@@ -114,13 +115,72 @@
     const soc = document.getElementById('social');
     if (soc) { const n = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook' }; soc.innerHTML = Object.entries(S.redes || {}).filter(([, u]) => /^https:\/\//.test(u || '')).map(([k, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n[k] || k}</a>`).join(''); }
     $$('.store-link').forEach(a => {
-      if (S.tiendaChrome) { a.href = S.tiendaChrome; a.target = '_blank'; a.rel = 'noopener'; }
+      if (S.tiendaChrome) { a.href = S.tiendaChrome + (S.tiendaChrome.includes('?') ? '&' : '?') + 'utm_source=vigiacompras&utm_campaign=' + encodeURIComponent(SRC); a.target = '_blank'; a.rel = 'noopener'; }
       if (a.closest('.hero, .final, .mbar')) a.querySelectorAll('[data-l]').forEach(s => {
         if (!s.dataset.orig) s.dataset.orig = s.textContent;
         s.textContent = S.tiendaChrome ? s.dataset.orig : (s.dataset.l === 'es' ? 'Muy pronto en Chrome Web Store' : 'Coming soon to the Chrome Web Store');
       });
     });
   }
+
+  // ----- 1.0.6: campañas. Solo suma visitas y toques por día; sin cookies ni identificadores -----
+  const MOVIL = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const SRV = Object.assign({ url: 'https://iawhorusinrnkxmnsnwi.supabase.co', key: 'sb_publishable_G3nkWdS47XaIoVmHOXAPnw_dzUQzyX_' }, S.servidor || {});
+  const SRC = (() => {
+    const clean = x => String(x || '').toLowerCase().replace(/[^a-z0-9_.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    let v = '';
+    try {
+      const q = new URLSearchParams(location.search);
+      v = clean(q.get('c') || q.get('utm_campaign') || q.get('utm_source')) || sessionStorage.getItem('vigia-src') || '';
+      if (!v && document.referrer) { const h = new URL(document.referrer).hostname.replace(/^www\./, ''); if (h !== location.hostname) v = (/(google|bing|facebook|instagram|tiktok|youtube|t\.me|telegram|whatsapp|linkedin|pinterest|reddit)/.exec(h) || [])[1] || 'otra-web'; }
+      v = v || 'directo';
+      sessionStorage.setItem('vigia-src', v);
+    } catch (e) { v = v || 'directo'; }
+    return v;
+  })();
+  function hit(ev, src) {
+    if (S.secciones.medicion === false || window.top !== window || location.protocol === 'file:') return;
+    try { fetch(SRV.url.replace(/\/$/, '') + '/rest/v1/rpc/vigia_web_hit', { method: 'POST', keepalive: true, credentials: 'omit', headers: { apikey: SRV.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_ev: ev, p_src: src || SRC, p_lang: lang, p_country: COUNTRY, p_dev: MOVIL ? 'celular' : 'pc' }) }).catch(() => {}); } catch (e) {}
+  }
+  window.VigiaWeb.hit = hit;
+  function visit() {
+    if (/adios\.html|editor\.html/.test(location.pathname)) return;
+    try { if (sessionStorage.getItem('vigia-visit')) return; sessionStorage.setItem('vigia-visit', '1'); } catch (e) { return; }
+    hit('visita');
+  }
+  // ----- 1.0.6: quien entra desde el celular no puede instalar la extensión: se le ofrece lo que sí puede usar -----
+  function relabel(box, es, en) {
+    box.querySelectorAll('[data-l]').forEach(x => { const v = x.dataset.l === 'es' ? es : en; x.innerHTML = v; x.dataset.orig = v; if (x.dataset.l === 'es') x.dataset.k = key(es); else { x._tr = null; delete x.dataset.tr; } });
+  }
+  function movil() {
+    const on = MOVIL && S.secciones.movil !== false;
+    html.toggleAttribute('data-movil', on);
+    $$('.mob').forEach(x => { x.hidden = !on; });
+    if (!on) return;
+    $$('.store-link').forEach(a => {
+      const pc = a.matches('.app') || a.closest('.plan');
+      a.classList.toggle('al-pc', !!pc); a.classList.toggle('usar-web', !pc);
+      a.removeAttribute('target'); a.href = pc ? '#' : 'app.html';
+      const box = a.querySelector('.st') || a;
+      if (pc) relabel(box, "Enviar a mi computador", "Send to my computer"); else relabel(box, "Comparar un producto ahora", "Compare a product now");
+    });
+  }
+  async function sendToPc() {
+    const url = (S.sitio || 'https://vigiacompras.com').replace(/\/$/, '') + '/?c=al-pc', text = T("Abre este enlace en tu computador para instalar Vigía gratis:", "Open this link on your computer to install Vigía for free:");
+    hit('al_pc');
+    try { if (navigator.share) { await navigator.share({ title: 'Vigía', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    location.href = 'mailto:?subject=' + encodeURIComponent('Vigía') + '&body=' + encodeURIComponent(text + ' ' + url);
+  }
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest && ev.target.closest('a, button');
+    if (!a) return;
+    if (a.matches('.al-pc')) { ev.preventDefault(); sendToPc(); return; }
+    if (a.matches('.usar-web')) hit('usar_web');
+    else if (a.matches('.store-link')) hit('instalar');
+    else if (a.matches('[data-app="telegram"][href]')) hit('telegram');
+    else if (a.matches('[data-buy]')) hit('comprar');
+    else if (a.matches('[data-share]')) hit('compartir');
+  });
 
   async function setLang(l) {
     lang = LANGS[l] ? l : 'es';
@@ -223,23 +283,24 @@
   }
 
   // ----- Compartir -----
+  const SITE_SHARE = () => (S.sitio || 'https://vigiacompras.com').replace(/\/$/, '') + '/?c=amigos';
   function shareLinks() {
-    const url = S.tiendaChrome || S.sitio;
+    const url = SITE_SHARE(); // 1.0.6: se comparte la web (sirve también a quien abre desde el celular)
     const msg = T('Uso Vigía para saber si un descuento es real y encontrar el mismo producto más barato. Es gratis: ', 'I use Vigía to check if a deal is real and find the same product cheaper. It\'s free: ');
     const e = encodeURIComponent;
     const L = { wa: `https://wa.me/?text=${e(msg + url)}`, fb: `https://www.facebook.com/sharer/sharer.php?u=${e(url)}`, x: `https://twitter.com/intent/tweet?text=${e(msg)}&url=${e(url)}`, tg: `https://t.me/share/url?url=${e(url)}&text=${e(msg)}` };
     $$('[data-share]').forEach(a => { if (L[a.dataset.share]) a.href = L[a.dataset.share]; });
   }
   $$('[data-share="copy"]').forEach(b => b.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(S.tiendaChrome || S.sitio); const o = b.innerHTML; b.textContent = T('¡Copiado!', 'Copied!'); setTimeout(() => { b.innerHTML = o; }, 1600); } catch (e) {}
+    try { await navigator.clipboard.writeText(SITE_SHARE()); const o = b.innerHTML; b.textContent = T('¡Copiado!', 'Copied!'); setTimeout(() => { b.innerHTML = o; }, 1600); } catch (e) {}
   }));
 
   // ----- Vista previa en vivo desde editor.html -----
   window.addEventListener('message', ev => {
     if (ev.source !== window.parent || (ev.origin !== location.origin && location.protocol !== 'file:') || !ev.data || ev.data.type !== 'vigia-preview') return;
     S = merge(DEF, ev.data.settings || {}); if (ev.data.lang) lang = ev.data.lang;
-    theme(); setLang(lang);
+    theme(); movil(); setLang(lang);
   });
 
-  theme(); setLang(lang);
+  theme(); movil(); setLang(lang).then(visit);
 })();

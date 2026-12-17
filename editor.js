@@ -1,7 +1,7 @@
 (function () {
   const $ = id => document.getElementById(id);
   const ORIG = JSON.parse(JSON.stringify(window.VIGIA_SITE || {}));
-  const SECS = { promo: 'Aviso de Black Friday', cifras: 'Cifras (países, tiendas, idiomas)', problema: 'El problema y tabla comparativa', funciones: 'Funciones', como: 'Cómo funciona y capturas', calculadora: 'Calculadora de ahorro', principios: 'Nuestros principios', comparte: 'Vigía Comparte (propósito)', carta: 'Carta del creador', herramientas: 'Úsalo ya: herramientas de Vigía en la web', celular: 'Vigía en el celular (Telegram y apps)', invita: 'Invita y gana', preguntas: 'Preguntas frecuentes' };
+  const SECS = { promo: 'Aviso de Black Friday', cifras: 'Cifras (países, tiendas, idiomas)', problema: 'El problema y tabla comparativa', funciones: 'Funciones', como: 'Cómo funciona y capturas', calculadora: 'Calculadora de ahorro', principios: 'Nuestros principios', comparte: 'Vigía Comparte (propósito)', carta: 'Carta del creador', herramientas: 'Úsalo ya: herramientas de Vigía en la web', celular: 'Vigía en el celular (Telegram y apps)', invita: 'Invita y gana', preguntas: 'Preguntas frecuentes', movil: 'Botones especiales para quien entra desde el celular', medicion: 'Medir campañas (anónimo, sin cookies)' };
   const TOOLS = { comparar: 'Comparar un producto', vuelos: 'Buscar vuelos', hoteles: 'Buscar hoteles', precioReal: 'Precio real del vuelo (maletas)', descuento: '¿Descuento real?', app: 'Botón «Instalar Vigía en el celular»' };
   const PLANS = { esencial: 'Esencial', plus: 'Plus', familia: 'Familia', emprendedor: 'Emprendedor', pyme: 'Pyme', corporativo: 'Corporativo' };
   let lang = 'es';
@@ -140,6 +140,9 @@ ${lk}
 
   document.querySelector('aside').addEventListener('input', send);
   document.querySelector('aside').addEventListener('change', send);
+  const cmpUrl = () => ($('sitio').value || 'https://vigiacompras.com').replace(/\/$/, '') + '/?c=' + ($('cmp_name').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'tiktok-es-1');
+  $('cmp_name').addEventListener('input', () => { $('cmp_url').textContent = cmpUrl(); });
+  $('cmp_copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(cmpUrl()); toast('Enlace copiado.'); } catch (e) {} });
   document.querySelectorAll('[data-pal]').forEach(b => b.addEventListener('click', () => { const [a, d, c, g] = b.dataset.pal.split(','); $('c_marca').value = a; $('c_marcaOscuro').value = d; $('c_acento').value = c; $('c_dorado').value = g; send(); }));
   document.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('[data-w]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('pv').style.width = b.dataset.w; }));
   $('pv_lg').addEventListener('change', e => { lang = e.target.value; send(); });

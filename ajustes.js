@@ -30,7 +30,9 @@ window.VIGIA_SITE = {
     herramientas: true, // Vigía en la web: comparar, vuelos, hoteles, precio real y descuentos (sin instalar)
     celular: true,      // Vigía en el celular (Telegram y apps)
     invita: true,       // invita y gana + botones para compartir
-    preguntas: true
+    preguntas: true,
+    movil: true,        // botones especiales para quien entra desde el celular (ahí no se puede instalar la extensión)
+    medicion: true      // contar visitas y toques por campaña, sin cookies ni datos personales
   },
 
   // Textos principales (vacío = se usa el texto de fábrica).
