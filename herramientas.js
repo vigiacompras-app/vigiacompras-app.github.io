@@ -54,6 +54,55 @@
     return `<div class="tlinks">${links}</div>` + (rows.some(r => r.aff) ? `<p class="hint aff-note">🤝 ${L('Tienda aliada: si compras ahí, Vigía puede recibir una pequeña comisión, sin costo extra para ti. Nunca cambia el orden ni los precios que te mostramos.', 'Partner store: if you buy there, Vigía may earn a small commission at no extra cost to you. It never changes the order or the prices we show you.')}${amz ? ' ' + L('Como Afiliado de Amazon, Vigía obtiene ingresos por las compras adscritas que cumplen los requisitos aplicables.', 'As an Amazon Associate, Vigía earns from qualifying purchases.') : ''}</p>` : '');
   };
 
+  // ---------- 1.0.8: entiende lo que la persona pide (hotel, vuelo, arriendo) aunque lo escriba en "Comparar" ----------
+  const fold0 = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const RX_HOME = /\b(arriendos?|arrendamientos?|arrendar|alquiler(es)?|alquilo|alquilar|se arrienda|se alquila|en venta|venta de (casa|apartamento|apto|lote|finca|local)|inmuebles?|bienes raices|aluguel|alugar|for rent|to rent|rentals?|for sale|real estate)\b/;
+  const RX_STAY = /\b(hotel(es)?|hotels?|hostal(es)?|hostels?|hospedajes?|alojamientos?|apartahotel(es)?|airbnb|cabanas?|glampings?|resorts?|posadas?|hosterias?|pousadas?|hospedagem|lodging|accommodations?|bnb|casa vacacional|apartamento turistico|vacation rental)\b/;
+  const RX_NIGHT = /\b(por noche|noches?|vacaciones|per night|nights?|vacation|diaria)\b/;
+  // "apartamento en Bogotá", "casa en Melgar": puede ser para quedarse unos días o para arrendar/comprar → se pregunta
+  const RX_AMBIG = /\b(apartamentos?|aptos?|apartaestudios?|casas?|habitacion(es)?|cuartos?|fincas?|lofts?|departamentos?|pisos?|flats?|apartments?|rooms?|quartos?|houses?)\s+(en|in|em|cerca de|near|para)\s+\S/;
+  const RX_FLY = /\b(vuelos?|tiquetes?( aereos?)?|pasajes?( aereos?)?|boletos? aereos?|flights?|voos?|passagens?)\b/;
+  const FILL = /^(en|de|del|la|el|los|las|para|por|a|al|cerca|barato|baratos|barata|baratas|economico|economicos|economica|bueno|buenos|buena|mejor|mejores|in|near|cheap|best|em|no|na|perto|todo|incluido|all|inclusive|con|with|un|una|uno|unos|busco|buscar|quiero|necesito|reservar|reserva|y|e|and|ida|vuelta|solo|desde|from|hacia|to)$/;
+  function intentOf(text) {
+    const f = fold0(text);
+    const kind = RX_FLY.test(f) ? 'fly' : RX_HOME.test(f) && !RX_NIGHT.test(f) ? 'home' : RX_STAY.test(f) ? 'stay' : RX_AMBIG.test(f) ? (RX_NIGHT.test(f) ? 'stay' : 'ask') : null;
+    if (!kind) return null;
+    const words = String(text).replace(/[,;:!?¿¡]/g, ' ').split(/\s+/).filter(Boolean);
+    const strip = ws => ws.filter(w => { const x = fold0(w); return !FILL.test(x) && !RX_STAY.test(x) && !RX_FLY.test(x) && !RX_HOME.test(x) && !/^(apartamentos?|aptos?|apartaestudios?|casas?|habitacion(es)?|cuartos?|fincas?|lofts?|departamentos?|pisos?|flats?|apartments?|rooms?|quartos?|houses?|aereos?|turistico|vacacional|noches?|nights?|vacaciones|vacation|diaria|semana|fin|week|weekend)$/.test(x); }).join(' ').trim();
+    const nice = x => x.replace(/\S+/g, w => w.charAt(0).toUpperCase() + w.slice(1));
+    if (kind === 'fly') {
+      const fw = words.map(fold0); let cut = -1;
+      for (let i = 1; i < fw.length - 1; i++) if (/^(a|al|hacia|to|para|-|→|>)$/.test(fw[i]) && strip(words.slice(0, i))) { cut = i; break; }
+      const from = cut > 0 ? nice(strip(words.slice(0, cut))) : '', to = nice(strip(cut > 0 ? words.slice(cut + 1) : words));
+      return { kind, from, to };
+    }
+    return { kind, place: nice(strip(words)) };
+  }
+  const tab = k => { const b = box.querySelector(`[data-tab="${k}"]`); if (b) { b.click(); b.scrollIntoView({ block: 'nearest', inline: 'center' }); } return box.querySelector(`[data-f="${k}"]`); };
+  function goStay(place) {
+    const fh = tab('hoteles'); if (!fh) return;
+    if (place) { fh.elements.dest.value = place; fh.requestSubmit ? fh.requestSubmit() : fh.dispatchEvent(new Event('submit', { cancelable: true })); }
+    else fh.elements.dest.focus();
+  }
+  function goFly(from, to) {
+    const fv = tab('vuelos'); if (!fv) return;
+    AP.load().then(() => {
+      const fill = (el, x) => { if (!el || !x) return; const r = AP.find(x, 1)[0]; el.value = r && AP.best(x) ? AP.label(r) : x; };
+      fill(fv.elements.from, from); fill(fv.elements.to, to);
+      const need = !fv.elements.from.value ? fv.elements.from : !fv.elements.to.value ? fv.elements.to : null;
+      if (need) need.focus(); else fv.requestSubmit ? fv.requestSubmit() : fv.dispatchEvent(new Event('submit', { cancelable: true }));
+    });
+  }
+  // Arriendos y ventas: los portales inmobiliarios del país (búsqueda en Google limitada a cada portal)
+  const HOMES = { CO: [['Fincaraíz', 'fincaraiz.com.co'], ['Metrocuadrado', 'metrocuadrado.com'], ['Ciencuadras', 'ciencuadras.com'], ['Mercado Libre', 'mercadolibre.com.co']], MX: [['Inmuebles24', 'inmuebles24.com'], ['Lamudi', 'lamudi.com.mx'], ['Vivanuncios', 'vivanuncios.com.mx']], AR: [['Zonaprop', 'zonaprop.com.ar'], ['Argenprop', 'argenprop.com']], CL: [['Portal Inmobiliario', 'portalinmobiliario.com'], ['Toctoc', 'toctoc.com']], PE: [['Urbania', 'urbania.pe'], ['Adondevivir', 'adondevivir.com']], EC: [['Plusvalía', 'plusvalia.com']], BR: [['ZAP Imóveis', 'zapimoveis.com.br'], ['Viva Real', 'vivareal.com.br'], ['QuintoAndar', 'quintoandar.com.br']], US: [['Zillow', 'zillow.com'], ['Realtor.com', 'realtor.com'], ['Redfin', 'redfin.com']], CA: [['Realtor.ca', 'realtor.ca']], GB: [['Rightmove', 'rightmove.co.uk'], ['Zoopla', 'zoopla.co.uk']], ES: [['Idealista', 'idealista.com'], ['Fotocasa', 'fotocasa.es'], ['Habitaclia', 'habitaclia.com']], PT: [['Idealista', 'idealista.pt'], ['Imovirtual', 'imovirtual.com']], IT: [['Immobiliare.it', 'immobiliare.it'], ['Idealista', 'idealista.it']], DE: [['ImmobilienScout24', 'immobilienscout24.de'], ['Immowelt', 'immowelt.de']], FR: [['SeLoger', 'seloger.com'], ['leboncoin', 'leboncoin.fr']] };
+  function askHtml(q, place) {
+    return `<p class="hint">🤔 ${L('¿Qué buscas en', 'What are you looking for in')} <b>${esc(place || q)}</b>?</p><div class="tchoice"><button type="button" class="btn" data-ask="stay" data-place="${esc(place)}">🏨 ${L('Quedarme unos días (hotel, Airbnb…)', 'Stay a few days (hotel, Airbnb…)')}</button><button type="button" class="btn ghost" data-ask="home" data-q="${esc(q)}">🏠 ${L('Arriendo o compra', 'Rent or buy')}</button></div>`;
+  }
+  box.addEventListener('click', e => { const b = e.target.closest('[data-ask]'); if (!b) return; if (b.dataset.ask === 'stay') goStay(b.dataset.place); else out('comparar').innerHTML = homesHtml(b.dataset.q); });
+  function homesHtml(q) {
+    const list = (HOMES[country] || []).concat([['Facebook Marketplace', 'facebook.com/marketplace']]).map(([name, d]) => ({ name, url: 'https://www.google.com/search?q=' + encodeURIComponent(q + ' site:' + d) }));
+    return `<p class="hint">🏠 ${L('Parece que buscas un arriendo o un inmueble. Te lo busco en los portales de', 'Looks like you want a rental or a property. Searching the property sites in')} <b>${esc(cname(country))}</b>:</p>${go(list)}<p class="hint">💡 ${L('Con la extensión Vigía en el computador, al abrir un aviso ves si el precio es justo y avisos parecidos.', 'With the Vigía extension on a computer, opening a listing shows if the price is fair and similar listings.')}</p>`;
+  }
   // ---------- Pestañas ----------
   const TABS = [
     H.comparar && ['comparar', '🛒', L('Comparar un producto', 'Compare a product')],
@@ -71,7 +120,7 @@
       <label class="apl">${L('Desde', 'From')}<input name="from" required placeholder="${T('Ciudad o código', 'City or code')}" autocomplete="off" data-ap></label><label class="apl">${L('Hasta', 'To')}<input name="to" required placeholder="${T('Ej.: Miami o MIA', 'E.g. Miami or MIA')}" autocomplete="off" data-ap></label>
       <label>${L('Ida', 'Depart')}<input name="out" type="date" value="${day(14)}"></label><label data-back>${L('Vuelta', 'Return')}<input name="back" type="date" value="${day(18)}"></label>
       <label>${L('Pasajeros', 'Passengers')}<input name="pax" type="number" min="1" max="9" value="1"></label><label>${L('Tu país', 'Your country')}${sel()}</label><button class="btn">${L('Buscar en todas las páginas', 'Search every site')}</button></form><div class="tout" data-o="vuelos"></div>`,
-    hoteles: `<form class="tform grid" data-f="hoteles"><label>${L('Destino', 'Destination')}<input name="dest" required placeholder="Cartagena"></label><label>${L('Llegada', 'Check-in')}<input name="in" type="date" value="${day(14)}"></label>
+    hoteles: `<form class="tform grid" data-f="hoteles"><label>${L('Destino', 'Destination')}<span class="apw"><input name="dest" required placeholder="Cartagena" autocomplete="off" data-ap data-apcity role="combobox" aria-autocomplete="list" aria-expanded="false"></span></label><label>${L('Llegada', 'Check-in')}<input name="in" type="date" value="${day(14)}"></label>
       <label>${L('Salida', 'Check-out')}<input name="outd" type="date" value="${day(18)}"></label><label>${L('Personas', 'Guests')}<input name="pax" type="number" min="1" max="16" value="2"></label><label>${L('Tu país', 'Your country')}${sel()}</label><button class="btn">${L('Buscar en todas las páginas', 'Search every site')}</button></form><div class="tout" data-o="hoteles"></div>`,
     real: `<p class="hint">${L('Un vuelo barato sin maleta puede salir más caro. Pon las opciones que viste y Vigía te dice cuál sale realmente más barata.', 'A cheap flight without a bag can cost more. Enter the options you saw and Vigía tells you which one is really cheaper.')}</p>
       <form class="tform" data-f="real"><div class="rrows">${[1, 2, 3].map(i => `<div class="rrow"><b>${L('Opción', 'Option')} ${i}</b><label>${L('Tiquete (total)', 'Ticket (total)')}<input name="p${i}" type="number" min="0" step="any" inputmode="decimal"></label><label>${L('Maleta de bodega', 'Checked bag')}<input name="b${i}" type="number" min="0" step="any" inputmode="decimal" placeholder="0 = ${T('incluida', 'included')}"></label><label>${L('Equipaje de mano', 'Carry-on')}<input name="c${i}" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></label></div>`).join('')}</div>
@@ -236,14 +285,18 @@
     // Si escribió una ciudad sin elegir de la lista: usa el aeropuerto principal solo cuando la coincidencia es clara
     const best = q => { const r = find(q, 2); if (!r.length) return null; const f = fold(q); return (r[0].kc === f || r[0].c.toLowerCase() === f) ? r[0].c : null; };
     const label = a => `${a.city} (${a.c})`;
-    return { load, find, best, label, country };
+    const cities = (q, n, pref) => { if (!Array.isArray(list)) return []; const f = fold(q); if (f.length < 2) return []; const seen = new Set(), out = [];
+      for (const a of list.filter(a => a.kc.startsWith(f) || (f.length > 3 && a.kc.includes(f))).sort((x, y) => (x.kc.startsWith(f) ? 0 : 1) - (y.kc.startsWith(f) ? 0 : 1) || (y.cc === pref ? 1 : 0) - (x.cc === pref ? 1 : 0) || y.big - x.big)) { const k = a.kc + '|' + a.cc; if (!seen.has(k)) { seen.add(k); out.push(a); } if (out.length >= (n || 8)) break; }
+      return out; };
+    return { load, find, best, label, country, cities };
   })();
   function apClose(inp) { const ul = inp && inp.parentNode.querySelector('.apl-list'); if (ul) ul.remove(); inp && inp.setAttribute('aria-expanded', 'false'); }
   function apShow(inp) {
-    const r = AP.find(inp.value, 8); let ul = inp.parentNode.querySelector('.apl-list');
+    const city = inp.hasAttribute('data-apcity'); const r = city ? AP.cities(inp.value, 8, country) : AP.find(inp.value, 8); let ul = inp.parentNode.querySelector('.apl-list');
     if (!r.length) { apClose(inp); return; }
     if (!ul) { ul = document.createElement('ul'); ul.className = 'apl-list'; ul.setAttribute('role', 'listbox'); inp.parentNode.appendChild(ul); }
-    ul.innerHTML = r.map((a, i) => `<li role="option" data-apc="${esc(a.c)}" data-apl="${esc(AP.label(a))}"${i === 0 ? ' class="on"' : ''}><b>${esc(a.city)} <span>${esc(a.c)}</span></b><small>${esc(a.name)} · ${esc(AP.country(a.cc))}</small></li>`).join('');
+    ul.innerHTML = city ? r.map((a, i) => `<li role="option" data-apc="" data-apl="${esc(a.city)}"${i === 0 ? ' class="on"' : ''}><b>📍 ${esc(a.city)}</b><small>${esc(AP.country(a.cc))}</small></li>`).join('') :
+  r.map((a, i) => `<li role="option" data-apc="${esc(a.c)}" data-apl="${esc(AP.label(a))}"${i === 0 ? ' class="on"' : ''}><b>${esc(a.city)} <span>${esc(a.c)}</span></b><small>${esc(a.name)} · ${esc(AP.country(a.cc))}</small></li>`).join('');
     inp.setAttribute('aria-expanded', 'true');
   }
   const apPick = (inp, li) => { inp.value = li.dataset.apl; apClose(inp); };
@@ -257,7 +310,7 @@
     else if (e.key === 'Enter' && i >= 0) { e.preventDefault(); apPick(inp, items[i]); }
     else if (e.key === 'Escape') apClose(inp);
   });
-  box.addEventListener('pointerdown', e => { const li = e.target.closest('.apl-list li'); if (!li) return; e.preventDefault(); apPick(li.closest('label').querySelector('[data-ap]'), li); });
+  box.addEventListener('pointerdown', e => { const li = e.target.closest('.apl-list li'); if (!li) return; e.preventDefault(); const lab = li.closest('label') || li.parentNode.parentNode; apPick(lab.querySelector('[data-ap]'), li); });
   box.addEventListener('focusout', e => { if (e.target.matches('[data-ap]')) setTimeout(() => apClose(e.target), 150); });
   // Solo ida / Ida y vuelta
   const setTrip = (f, t) => { f.dataset.trip = t; f.querySelectorAll('[data-ttype]').forEach(b => { const on = b.dataset.ttype === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); const bk = f.querySelector('[data-back]'); if (bk) bk.hidden = t === 'one'; };
@@ -268,6 +321,11 @@
     const f = e.target, k = f.dataset.f, v = n => (f.elements[n] ? String(f.elements[n].value || '').trim() : '');
     if (k === 'comparar') {
       const raw = v('q');
+      const it = raw && !/^(https?:\/\/|www\.)/i.test(raw) ? intentOf(raw) : null;
+      if (it && it.kind === 'stay' && H.hoteles) { goStay(it.place); return; }
+      if (it && it.kind === 'fly' && H.vuelos) { goFly(it.from, it.to); return; }
+      if (it && it.kind === 'home') { out(k).innerHTML = homesHtml(raw); return; }
+      if (it && it.kind === 'ask') { out(k).innerHTML = askHtml(raw, it.place); return; }
       const show = (q, prod) => {
         const list = ST.storesFor(country).map(s => ({ name: s.name, url: ST.searchUrl(s, q) })).filter(x => x.url);
         list.push({ name: 'Google Shopping', url: ST.googleShoppingUrl ? ST.googleShoppingUrl(q, country) : 'https://www.google.com/search?tbm=shop&q=' + encodeURIComponent(q) });
@@ -340,6 +398,12 @@
     const sp0 = new URLSearchParams(location.search), h0 = (sp0.get('url') || sp0.get('text')) ? null : sp0.get('h');
     const tb = h0 && /^[a-z]{3,12}$/.test(h0) && box.querySelector(`[data-tab="${h0}"]`);
     if (tb && !box.dataset.hDone) { box.dataset.hDone = '1'; tb.click(); }
+  } catch (e) {}
+  // 1.0.8: llega desde el bot con un hotel (app.html?hotel=Santa%20Marta) o un arriendo (app.html?inmueble=...)
+  try {
+    const sp = new URLSearchParams(location.search), h1 = sp.get('hotel'), i1 = sp.get('inmueble');
+    if (h1 && !box.dataset.sDone) { box.dataset.sDone = '1'; goStay(h1.slice(0, 80)); }
+    else if (i1 && !box.dataset.iDone) { box.dataset.iDone = '1'; const tc = tab('comparar'); if (tc) { tc.elements.q.value = i1.slice(0, 120); out('comparar').innerHTML = homesHtml(i1.slice(0, 120)); } }
   } catch (e) {}
   // 1.0.2: llega desde el bot con un vuelo (app.html?vuelo=BOG-MIA-2026-12-15): abre la pestaña de vuelos con la búsqueda lista
   try {

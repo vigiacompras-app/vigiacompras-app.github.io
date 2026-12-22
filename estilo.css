@@ -245,7 +245,7 @@ html[data-lang="es"] [data-l="es"], html[data-lang="en"] [data-l="en"] { display
 
 /* ===== Vigía en la web: herramientas (index #herramientas y app.html) ===== */
 .vtools { background: var(--card); border: 1px solid var(--line); border-radius: var(--r, 16px); padding: 18px; box-shadow: 0 18px 40px -28px rgba(15, 23, 42, .35); max-width: 900px; margin: 0 auto; }
-.ttabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; scrollbar-width: thin; }
+.ttabs { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 6px; margin-bottom: 14px; } /* 1.0.8: todas las pestañas visibles también en el celular */
 .ttabs button { flex: 0 0 auto; border: 1px solid var(--line); background: var(--soft); color: var(--ink); border-radius: 999px; padding: 8px 14px; font-family: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
 .ttabs button[aria-selected="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
 .tform { display: grid; gap: 12px; }
@@ -326,3 +326,7 @@ a.cal-d:hover { border-color: var(--brand); }
 .mob { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r, 16px); background: var(--card); } .mob[hidden] { display: none; } .mob p { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
 html[data-movil] .hero .cta > a[href="#como"] { display: none; }
 .bye { text-align: center; } .byebtns { display: grid; gap: 10px; max-width: 420px; margin: 18px auto; } .byebtns .btn { justify-content: center; }
+
+/* 1.0.8: desplegable de ciudades en hoteles */
+.apw { position: relative; display: block; }
+.tchoice { display: grid; gap: 8px; margin-top: 6px; }
