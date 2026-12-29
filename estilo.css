@@ -344,3 +344,7 @@ html[data-movil] .hero .cta > a[href="#como"] { display: none; }
 .vs-card img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
 .vs-cta { margin-top: 22px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 @media (max-width: 760px) { .vs { grid-template-columns: 1fr; } }
+
+/* Gratis vs. Premium arriba en la página: más visible */
+.vs-top { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.vs-top .head h2 { font-size: clamp(28px, 4vw, 40px); }
