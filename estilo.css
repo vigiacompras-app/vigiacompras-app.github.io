@@ -330,3 +330,17 @@ html[data-movil] .hero .cta > a[href="#como"] { display: none; }
 /* 1.0.8: desplegable de ciudades en hoteles */
 .apw { position: relative; display: block; }
 .tchoice { display: grid; gap: 8px; margin-top: 6px; }
+
+/* Gratis vs. Premium: búsqueda rápida y a fondo (2026-12-28) */
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 900px; margin: 0 auto; }
+.vs-card { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: calc(var(--r, 16px) + 2px); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.vs-card.star { border-color: var(--brand); box-shadow: 0 10px 30px rgba(47,128,237,.15); }
+.vs-card h3 { margin: 0 0 6px; font-size: 18px; }
+.vs-l { list-style: none; padding: 0; margin: 0; font-size: 14.5px; }
+.vs-l li { padding: 4px 0 4px 22px; position: relative; }
+.vs-l li::before { content: '•'; position: absolute; left: 6px; color: var(--muted); }
+.vs-l li.vs-n { font-weight: 700; }
+.vs-l li.vs-n.ok { color: var(--ok); }
+.vs-card img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
+.vs-cta { margin-top: 22px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+@media (max-width: 760px) { .vs { grid-template-columns: 1fr; } }

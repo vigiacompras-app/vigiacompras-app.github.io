@@ -84,7 +84,7 @@
   function loadLang(l) {
     return new Promise(res => {
       if (l === 'es' || l === 'en' || (window.VIGIA_IDIOMAS || {})[l]) return res();
-      const s = document.createElement('script'); s.src = 'idioma-' + l + '.js?v=' + (window.VIGIA_IDIOMAS_V || 2); s.onload = res; s.onerror = res; document.head.appendChild(s);
+      const s = document.createElement('script'); s.src = 'idioma-' + l + '.js?v=' + (window.VIGIA_IDIOMAS_V || 3); s.onload = res; s.onerror = res; document.head.appendChild(s);
     });
   }
   window.VigiaWeb = { lang: () => lang, key, tr: T, apply, langs: LANGS };
